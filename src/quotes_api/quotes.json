@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "quote": "Simplicity is prerequisite for reliability.",
+    "author": "Edsger W. Dijkstra",
+    "category": "programming"
+  },
+  {
+    "id": 2,
+    "quote": "First, solve the problem. Then, write the code.",
+    "author": "John Johnson",
+    "category": "programming"
+  },
+  {
+    "id": 3,
+    "quote": "The best way to predict the future is to invent it.",
+    "author": "Alan Kay",
+    "category": "innovation"
+  },
+  {
+    "id": 4,
+    "quote": "Stay hungry, stay foolish.",
+    "author": "Steve Jobs",
+    "category": "motivation"
+  },
+  {
+    "id": 5,
+    "quote": "In the middle of difficulty lies opportunity.",
+    "author": "Albert Einstein",
+    "category": "motivation"
+  },
+  {
+    "id": 6,
+    "quote": "Code is like humor. When you have to explain it, it is bad.",
+    "author": "Cory House",
+    "category": "programming"
+  },
+  {
+    "id": 7,
+    "quote": "Do not wait to strike till the iron is hot; but make it hot by striking.",
+    "author": "William Butler Yeats",
+    "category": "action"
+  },
+  {
+    "id": 8,
+    "quote": "Knowledge is of no value unless you put it into practice.",
+    "author": "Anton Chekhov",
+    "category": "wisdom"
+  }
+]
