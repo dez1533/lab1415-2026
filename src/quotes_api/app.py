@@ -1,9 +1,12 @@
 import json
+import logging
 import os
 import random
 from typing import Any, Dict, List, Optional
 from flask import Flask, jsonify, render_template_string, request
 
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "quotes.json")
@@ -78,13 +81,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <li><code>GET /api/quotes/random</code> — випадкова цитата з опційною фільтрацією</li>
       <li><code>GET /api/categories</code> — перелік доступних категорій</li>
       <li><code>POST /api/quotes</code> — додавання нової цитати (JSON: <code>quote</code>, <code>author</code>, <code>category</code>)</li>
-      <li><code>DELETE /api/quotes/<id></code> — видалення цитати за ID</li>
+      <li><code>DELETE /api/quotes/&lt;id&gt;</code> — видалення цитати за ID</li>
     </ul>
   </div>
   <script>
     async function loadRandomQuote() {
-      const cat = encodeURIComponent(document.getElementById("categorySelect").value.trim());
-      const author = encodeURIComponent(document.getElementById("authorInput").value.trim());
+      // URLSearchParams сам кодує значення, тому encodeURIComponent тут не потрібен
+      // (подвійне кодування ламало пошук авторів із пробілом: "Alan Kay").
+      const cat = document.getElementById("categorySelect").value.trim();
+      const author = document.getElementById("authorInput").value.trim();
       const params = new URLSearchParams();
       if (cat) params.append("category", cat);
       if (author) params.append("author", author);
@@ -92,11 +97,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const res = await fetch(url);
       const data = await res.json();
       const box = document.getElementById("quoteBox");
+      // Текст із сервера вставляємо через textContent, а не innerHTML:
+      // так HTML-теги в цитатах показуються як текст і не виконуються (захист від XSS).
+      box.replaceChildren();
       if (!res.ok) {
-        box.innerHTML = `<div class="meta" style="color:#dc2626;">${data.error || "Помилка запиту"}</div>`;
+        const err = document.createElement("div");
+        err.className = "meta";
+        err.style.color = "#dc2626";
+        err.textContent = data.error || "Помилка запиту";
+        box.appendChild(err);
         return;
       }
-      box.innerHTML = `<div class="quote-text">"${data.quote}"</div><div class="meta">— ${data.author} [${data.category}]</div>`;
+      const text = document.createElement("div");
+      text.className = "quote-text";
+      text.textContent = `"${data.quote}"`;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = `— ${data.author} [${data.category}]`;
+      box.append(text, meta);
     }
   </script>
 </body>
@@ -108,8 +126,14 @@ def load_quotes(file_path: str = DATA_FILE) -> List[Dict[str, Any]]:
     if not os.path.exists(file_path):
         save_quotes(DEFAULT_QUOTES, file_path)
         return [dict(item) for item in DEFAULT_QUOTES]
-    with open(file_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
+        # Пошкоджений або недоступний файл не повинен "класти" сервер:
+        # повертаємо стандартний набір цитат і пишемо попередження в лог.
+        logger.warning("Не вдалося прочитати %s (%s), використано стандартні цитати", file_path, exc)
+        return [dict(item) for item in DEFAULT_QUOTES]
     if not isinstance(data, list):
         return []
     return data
@@ -232,4 +256,5 @@ def create_app(data_file: str = DATA_FILE) -> Flask:
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    # Режим налагодження вмикається лише явно: set FLASK_DEBUG=1
+    app.run(host="127.0.0.1", port=5000, debug=os.environ.get("FLASK_DEBUG") == "1")
